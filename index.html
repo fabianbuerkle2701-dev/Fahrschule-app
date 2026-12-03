@@ -4315,7 +4315,7 @@ function tonKarte(farbe, nurRand) {
     const rand = { border: "1.5px solid color-mix(in srgb, " + farbe + " 38%, var(--line))" };
     return nurRand ? rand : Object.assign(rand, { background: "color-mix(in srgb, " + farbe + " 7%, var(--card))" });
 }
-const APP_VERSION = "2.128.0";
+const APP_VERSION = "2.129.0";
 // Master-Schalter für "Theorie üben" als kostenpflichtiges Zusatzpaket. Bleibt bewusst false:
 // seit August 2026 liegen zwar 930 amtliche Fragen in der Datenbank (nur Fragentext, siehe
 // TheoryPractice), aber ohne Bildlizenz fehlen zwei komplette Sachgebiete ("Vorfahrt, Vorrang"
@@ -4469,8 +4469,13 @@ function practiceRatingInfo(id) { return PRACTICE_RATINGS.find(r => r.id === id)
 const PRACTICE_RATING_STATUSES = ["geuebt", "gekonnt"];
 // Änderungsverlauf: neueste Version oben. Bei jedem Update hier ergänzen.
 const CHANGELOG = [
-    { v: "2.128.0", date: "Dezember 2026", changes: [
+    { v: "2.129.0", date: "Dezember 2026", changes: [
             "Vier Ansichten am Schüler zeigen jetzt ein gezeichnetes Motiv statt einer leeren Fläche oder eines nackten Satzes: ADK und Strecken, wenn für die Klasse noch kein Abschnitt in der Vorlage steht, die Fahrstunden vor dem ersten Eintrag und die Kosten, solange weder Posten noch Zahlung, Rechnung, Paket oder gefahrene Stunde erfasst sind. Jedes Motiv sagt mit einer Überschrift und einem Satz, was hier entstehen wird und wo es angelegt wird – bei den Kosten stand dort vorher „Vollständig bezahlt · 0,00 €“, was ohne einen einzigen Vorgang nichts aussagt. Sobald Daten da sind, verschwindet das Motiv",
+        ] },
+    { v: "2.128.0", date: "Dezember 2026", changes: [
+            "Neu: Die Auswertung einer Prüfungssimulation kannst du dem Schüler schicken – „An Schüler senden“ legt sie in seiner App ab und öffnet WhatsApp mit dem Ergebnis (bestanden oder nicht)",
+            "Neu: „PDF teilen“ erstellt die Auswertung als PDF-Datei und öffnet das Teilen-Menü, zum Beispiel für WhatsApp oder Mail",
+            "In der Schüler-App: Unter „Start“ stehen die geteilten Prüfungssimulationen mit Ergebnis, auch als PDF zum Speichern – ohne die Notizen des Fahrlehrers",
         ] },
     { v: "2.127.1", date: "Dezember 2026", changes: [
             "Fehler behoben: Bei archivierten Schülern fragt die App nicht mehr bei jedem Start nach alten Fahrstunden",
@@ -25471,6 +25476,44 @@ function App() {
     // Startet den Druck (bzw. "Als PDF sichern") der Auswertung - wie kalenderDrucken(): eigenes
     // Druckblatt, in der nativen App über "nativePrint". Der Dokumenttitel wird für die Dauer des
     // Drucks zum Dateinamen-Vorschlag ("Prüfungssimulation Jonas Weber 13.10.2026").
+    // Schüler-Fassung einer Simulation (wie das Blatt „PDF für den Schüler“, ohne Notizen) – für Schüler-App und PDF
+    function pruefungssimSchuelerFassung(stu, sim) {
+        const bw = pruefungssimSimBewertung(sim);
+        const entries = (sim.entries || []).filter(e => pruefsimEintragArt(e) !== "notiz");
+        const schlecht = bw.bereiche.filter(b => b.stufe === "ungenuegend");
+        const gefaehrdet = bw.bereiche.filter(b => b.gefaehrdung > 0).map(b => b.label);
+        const grund = bw.nb ? (gefaehrdet.length ? "Gefährdung bei " + gefaehrdet.join(", ") : "Gefährdung festgehalten")
+            : schlecht.length ? "„Ungenügend“ bei " + schlecht.map(b => b.label).join(", ") : "Alle fünf Prüfkriterien mindestens „Ausreichend“";
+        const kontext = e => [PRUEFUNGS_KOMPETENZBEREICHE.some(k => k.id === e.kompetenzbereich) ? pruefungssimKompetenzLabel(e.kompetenzbereich) : "",
+            e.fahraufgabe ? pruefungssimFahraufgabeLabel(e.fahraufgabe) : ""].filter(Boolean).join(" · ");
+        const rang = { gefaehrdung: 0, erheblich: 1, leicht: 2 };
+        return { id: sim.id, am: new Date().toISOString(), datum: sim.startedAt || sim.date || null, dauer: pruefsimDauer(sim.durationSec),
+            name: ((stu.vorname || "") + " " + (stu.name || "")).trim() || dispName(stu), klasse: stu.klasse || "", fahrlehrer: sim.fahrlehrer || "",
+            schule: (school && school.name) || "", bestanden: !!bw.bestanden, grund,
+            bereiche: bw.bereiche.map(b => { const z = pruefungssimZaehlText(b); return { label: b.label, stufeId: b.stufe, stufe: pruefsimStufeLabel(b.stufe),
+                festgehalten: z === "Nichts festgehalten" ? "Keine Auffälligkeiten" : z, erklaerung: PRUEFUNGS_KB_ERKLAERUNG[b.id] || "" }; }),
+            gute: entries.filter(e => pruefsimEintragArt(e) === "gut").map(e => ({ text: e.text, kontext: kontext(e) })),
+            fehler: entries.filter(e => rang[pruefsimEintragArt(e)] != null).sort((a, b) => rang[pruefsimEintragArt(a)] - rang[pruefsimEintragArt(b)])
+                .map(e => ({ text: e.text, art: PRUEFSIM_ART_TEXT[pruefsimEintragArt(e)], kontext: kontext(e) })) };
+    }
+    // „An Schüler senden“: Auswertung in seiner App hinterlegen und WhatsApp mit dem Ergebnis öffnen (synchron im Klick, Safari)
+    function pruefungssimAnSchueler(stu, sim) {
+        if (!stu || !sim) return;
+        nutzung("pruefungssim_an_schueler");
+        const s = pruefungssimSchuelerFassung(stu, sim);
+        if (!IS_DEMO())
+            schuelerAendernUndSpeichern(stu.id, cur => ({ ...cur, examSims: (cur.examSims || []).map(x => x.id === sim.id ? { ...x, geteilt: s } : x) }));
+        const num = stu.tel ? waNumber(stu.tel) : "";
+        const text = "Hallo " + (stu.vorname || dispName(stu)) + ", hier deine Auswertung der Prüfungssimulation vom " + psimDatumText(s) + ": "
+            + (s.bestanden ? "Diese Fahrt wäre bestanden 👍" : "Diese Fahrt wäre noch nicht bestanden.") + " " + s.grund + ".\n\nDie ganze Auswertung mit allen Prüfkriterien findest du in deiner Allindrive-App unter „Start“ – dort kannst du sie auch als PDF speichern.";
+        if (num) window.open("https://wa.me/" + num + "?text=" + encodeURIComponent(text), "_blank", "noopener");
+        showToast(num ? "In der Schüler-App hinterlegt" : "In der Schüler-App hinterlegt – für WhatsApp fehlt die Telefonnummer");
+    }
+    async function pruefungssimPdfTeilen(stu, sim) {
+        nutzung("pruefungssim_pdf_teilen");
+        try { await psimPdfTeilen(pruefungssimSchuelerFassung(stu, sim)); }
+        catch (e) { showToast("Das PDF ließ sich gerade nicht erstellen. Bitte noch einmal versuchen."); }
+    }
     function pruefungssimDrucken(stu, sim, fuer) {
         if (!stu || !sim)
             return;
@@ -29147,6 +29190,8 @@ function App() {
                                 pruefsimPfeil(offen)),
                             offen && React.createElement("div", { style: { padding: "4px 0 6px" } }, pruefsimBlatt(sim.entries, bw, false),
                                 React.createElement("div", { className: "pruefsim-druck-knoepfe" },
+                                    React.createElement("button", { className: "kal-pille", onClick: () => pruefungssimAnSchueler(active, sim) }, sim.geteilt ? "Erneut an Schüler senden" : "An Schüler senden"),
+                                    React.createElement("button", { className: "kal-pille", onClick: () => pruefungssimPdfTeilen(active, sim) }, "PDF teilen"),
                                     React.createElement("button", { className: "kal-pille", onClick: () => pruefungssimDrucken(active, sim, "schueler") }, "PDF für den Schüler"),
                                     React.createElement("button", { className: "kal-pille", onClick: () => pruefungssimDrucken(active, sim, "akte") }, "PDF für die Akte"))));
                     }))
@@ -49494,6 +49539,7 @@ function StudentArea({ code, info, aus, appMode, onSprache }) {
         // Anmeldung (dorthin führt der WhatsApp-Link); in der nativen App steht die Karte auf "Start".
         !appMode && data.student && Array.isArray(data.student.vertraege) && data.student.vertraege.length > 0 && !funkAus("vertraege")
             && React.createElement(VertragsKarte, { code, vertraege: data.student.vertraege, tS: t, onFertig: () => login(name, pin) }),
+        !appMode && data.student && React.createElement(PruefsimSchuelerKarte, { sims: data.student.pruefungssims }),
         // Lastschrift-Mandat (v2.99.0), nur wenn die Fahrschule es angefordert hat
         !appMode && data.student && data.student.sepaAnfrage && !funkAus("sepa")
             && React.createElement(SepaMandatSchuelerKarte, { code, anfrage: data.student.sepaAnfrage, kontoName: [data.student.vorname, data.student.name].filter(Boolean).join(" "), tS: t, onFertig: () => login(name, pin) }),
@@ -50363,6 +50409,111 @@ function SepaMandatSchuelerKarte({ code, anfrage, kontoName, tS, onFertig }) {
                             status === "busy" ? "…" : tS("sepa_absenden")),
                         React.createElement("button", { className: "btn btn-ghost btn-block", style: { marginTop: 8 }, onClick: () => setOffen(false) }, tS("vt_spaeter"))))));
 }
+// ── Prüfungssimulation für den Schüler (v2.128.0, Fabian 03.12.2026) ──────────────────────────
+// Die Schüler-Fassung (ohne Notizen) legt der Fahrlehrer beim Teilen fertig unter examSims[].geteilt ab;
+// die Schüler-App zeigt sie nur an. Das PDF entsteht im Gerät aus dieser Fassung (jsPDF, erst beim
+// ersten Klick geladen) – Lehrer und Schüler bekommen damit dasselbe Blatt.
+let psimJsPdfLaden = null;
+function psimJsPdf() {
+    if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+    if (!psimJsPdfLaden) psimJsPdfLaden = new Promise((ok, nein) => {
+        const s = document.createElement("script");
+        s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+        s.crossOrigin = "anonymous";
+        s.onload = () => window.jspdf && window.jspdf.jsPDF ? ok(window.jspdf.jsPDF) : nein(new Error("PDF-Baustein fehlt"));
+        s.onerror = () => { psimJsPdfLaden = null; nein(new Error("PDF-Baustein nicht geladen")); };
+        document.head.appendChild(s);
+    });
+    return psimJsPdfLaden;
+}
+function psimDatumText(s) {
+    return s && s.datum ? new Date(s.datum).toLocaleDateString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric" }) : "";
+}
+function psimDateiname(s) {
+    return ("Prüfungssimulation " + (s.name || "") + " " + psimDatumText(s)).replace(/\s+/g, " ").trim().replace(/[\\/:*?"<>|]/g, "-") + ".pdf";
+}
+async function psimPdfBlob(s) {
+    const JsPDF = await psimJsPdf();
+    const doc = new JsPDF({ unit: "mm", format: "a4" });
+    const B = 210, R = 18, W = B - 2 * R;
+    let y = 20;
+    const neueSeite = (h) => { if (y + h > 280) { doc.addPage(); y = 20; } };
+    const text = (t, groesse, fett, farbe, einzug) => {
+        doc.setFont("helvetica", fett ? "bold" : "normal"); doc.setFontSize(groesse); doc.setTextColor(...(farbe || [43, 34, 27]));
+        const zeilen = doc.splitTextToSize(String(t || ""), W - (einzug || 0));
+        neueSeite(zeilen.length * groesse * 0.42);
+        doc.text(zeilen, R + (einzug || 0), y); y += zeilen.length * groesse * 0.42 + 1.5;
+    };
+    text(s.schule || "Fahrschule", 10, true, [120, 104, 90]);
+    text("Prüfungssimulation – Deine Auswertung", 18, true); y += 1;
+    text([s.name, s.klasse ? "Klasse " + s.klasse : "", psimDatumText(s), s.dauer, s.fahrlehrer ? "Fahrlehrer/in: " + s.fahrlehrer : ""].filter(Boolean).join("  ·  "), 10, false, [90, 75, 62]);
+    y += 3;
+    const ok = !!s.bestanden;
+    doc.setFillColor(...(ok ? [228, 244, 234] : [251, 232, 230])); doc.roundedRect(R, y - 5, W, 20, 3, 3, "F");
+    text(ok ? "Diese Fahrt wäre bestanden" : "Diese Fahrt wäre nicht bestanden", 14, true, ok ? [22, 110, 70] : [170, 45, 35], 4);
+    text(s.grund + ". Übungsfahrt nach den Regeln der praktischen Prüfung – keine amtliche Prüfung.", 9, false, [90, 75, 62], 4);
+    y += 5;
+    text("Die 5 Prüfkriterien", 12, true); y += 1;
+    (s.bereiche || []).forEach(b => {
+        neueSeite(16);
+        doc.setDrawColor(231, 222, 212); doc.line(R, y - 4, R + W, y - 4);
+        doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor(43, 34, 27); doc.text(b.label, R, y);
+        doc.setTextColor(...(b.stufeId === "ungenuegend" ? [170, 45, 35] : [22, 110, 70])); doc.text(b.stufe, R + W, y, { align: "right" });
+        y += 5;
+        text(b.festgehalten + (b.erklaerung ? " – " + b.erklaerung : ""), 9, false, [90, 75, 62]);
+        y += 1.5;
+    });
+    text("Bestanden ist die Fahrt, wenn überall mindestens „Ausreichend“ steht und niemand gefährdet wurde.", 8.5, false, [120, 104, 90]);
+    const block = (titel, liste) => {
+        if (!liste || !liste.length) return;
+        y += 4; text(titel, 12, true);
+        liste.forEach(e => text("•  " + e.text + ([e.art, e.kontext].filter(Boolean).length ? "  (" + [e.art, e.kontext].filter(Boolean).join(" · ") + ")" : ""), 9.5, false, null, 2));
+    };
+    block("Das hat gut geklappt", s.gute);
+    block("Daran arbeiten wir noch", s.fehler);
+    return doc.output("blob");
+}
+// Teilen-Menü des Geräts mit der PDF-Datei (iPhone: WhatsApp, Mail …), sonst herunterladen
+async function psimPdfTeilen(s) {
+    const blob = await psimPdfBlob(s);
+    const name = psimDateiname(s);
+    try {
+        const datei = new File([blob], name, { type: "application/pdf" });
+        if (navigator.canShare && navigator.canShare({ files: [datei] })) {
+            await navigator.share({ files: [datei], title: name });
+            return "geteilt";
+        }
+    } catch (e) {
+        if (e && e.name === "AbortError") return "abgebrochen";
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    return "gespeichert";
+}
+// Karte in der Schüler-App: geteilte Auswertungen mit Ergebnis und PDF
+function PruefsimSchuelerKarte({ sims }) {
+    const [laeuft, setLaeuft] = React.useState(null);
+    const [fehler, setFehler] = React.useState("");
+    if (!Array.isArray(sims) || sims.length === 0) return null;
+    async function pdf(s) {
+        setLaeuft(s.id); setFehler("");
+        try { await psimPdfTeilen(s); } catch (e) { setFehler("Das PDF ließ sich gerade nicht erstellen. Bitte später noch einmal versuchen."); }
+        finally { setLaeuft(null); }
+    }
+    return React.createElement("div", { className: "card", style: { padding: "16px 16px 12px", marginBottom: 14 } },
+        React.createElement("div", { style: { fontFamily: "var(--font-d)", fontWeight: 800, fontSize: 16, marginBottom: 4 } }, "Deine Prüfungssimulationen"),
+        React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", marginBottom: 6 } }, "Übungsfahrt nach den Regeln der praktischen Prüfung – keine amtliche Prüfung."),
+        sims.map(s => React.createElement("div", { key: s.id, style: { display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderTop: "1px solid var(--line)" } },
+            React.createElement("div", { style: { flex: 1, minWidth: 0 } },
+                React.createElement("div", { style: { fontSize: 14, fontWeight: 700, color: s.bestanden ? "var(--green-ink)" : "var(--red-ink)" } }, s.bestanden ? "Wäre bestanden" : "Wäre nicht bestanden"),
+                React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", marginTop: 2 } }, [psimDatumText(s), s.dauer].filter(Boolean).join(" · ")),
+                React.createElement("div", { style: { fontSize: 12.5, color: "var(--ink-2)", marginTop: 2 } }, s.grund)),
+            React.createElement("button", { type: "button", className: "btn btn-ghost", style: { flexShrink: 0, minHeight: 44 }, disabled: laeuft === s.id, onClick: () => pdf(s) },
+                laeuft === s.id ? "Einen Moment …" : "PDF"))),
+        fehler && React.createElement("div", { style: { fontSize: 12.5, color: "var(--red)", marginTop: 6 } }, fehler));
+}
 function VertragsKarte({ code, vertraege, tS, onFertig }) {
     const [offen, setOffen] = React.useState(false);
     const [gelesen, setGelesen] = React.useState(false);
@@ -50586,6 +50737,7 @@ function SchuelerStart({ code, info, aus, onGoTab, lang }) {
         data && !fehler && stu && stu.sepaAnfrage && !funkAus("sepa")
             && React.createElement(SepaMandatSchuelerKarte, { code, anfrage: stu.sepaAnfrage, kontoName: [stu.vorname, stu.name].filter(Boolean).join(" "), tS, onFertig: () => setVersuch(x => x + 1) }),
         data && !fehler && stu && !stu.theorie && !funkAus("theoriepilot") && React.createElement(TheorieKarte, { code, klasse: stu.klasse, tS }),
+        data && !fehler && stu && React.createElement(PruefsimSchuelerKarte, { sims: stu.pruefungssims }),
         // Ein nächster Schritt (Produktplan #16): höchstens EINE Karte, feste Reihenfolge -
         // Prüfung steht an > Unterlagen fehlen > kein nächster Termin. Sonst keine Karte.
         data && !fehler && (() => {
