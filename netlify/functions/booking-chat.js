@@ -18,8 +18,8 @@
 // durch Fehlermeldungen erraten, ob ein Name/PIN existiert.
 const crypto = require("crypto");
 
-const SUPABASE_URL = "https://oavuftlfnknucxuortar.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9hdnVmdGxmbmtudWN4dW9ydGFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzMDQ2NDQsImV4cCI6MjA5Njg4MDY0NH0.5ZoBdQLnJw23dMZ4IKmAauycVcPoVPIZdmNamZ8MEv8";
+const SUPABASE_URL = "https://app.allindrive.app";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzg4MTE4OTQ5LCJleHAiOjE5NDU3OTg5NDl9.Z3mTPvLj09N5rr104miSnQhGdiLekzQBSabAWkQKIHo";
 
 // Nach außen gehen nur diese festen Sätze - der Rohtext der Anthropic-API bzw. einer Exception
 // wäre für den anonymen Aufrufer englischer Jargon und würde nebenbei den Betriebszustand des

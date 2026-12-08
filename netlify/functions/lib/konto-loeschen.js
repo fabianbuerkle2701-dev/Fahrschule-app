@@ -7,7 +7,7 @@
 // in admin-delete-account.js). Alle Aufrufe laufen mit dem Service-Role-Key, der die RLS bewusst
 // umgeht; die Prüfung, WER löschen darf, liegt vorher beim jeweiligen Endpoint.
 
-const SUPABASE_URL = "https://oavuftlfnknucxuortar.supabase.co";
+const SUPABASE_URL = "https://app.allindrive.app";
 
 function restFetch(serviceKey) {
   return (path, init) =>

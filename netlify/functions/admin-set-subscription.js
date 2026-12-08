@@ -2,7 +2,7 @@
 // Nur der zentrale App-Admin darf das. Läuft über den Service-Role-Key, weil profiles
 // normalerweise nur vom Fahrlehrer selbst oder Fahrschul-Admins bearbeitet werden darf.
 
-const SUPABASE_URL = "https://oavuftlfnknucxuortar.supabase.co";
+const SUPABASE_URL = "https://app.allindrive.app";
 const ADMIN_UID = "96530a9f-28ae-4ac6-9cfa-26de392ecf05";
 
 exports.handler = async function (event) {

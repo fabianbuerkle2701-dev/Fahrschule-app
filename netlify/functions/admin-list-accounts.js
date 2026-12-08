@@ -1,7 +1,7 @@
 // Netlify Function: listet alle registrierten Konten (E-Mail, Erstellungsdatum, letzter Login)
 // zusammen mit den zugehörigen Profildaten. Nur der zentrale App-Admin darf das abrufen.
 
-const SUPABASE_URL = "https://oavuftlfnknucxuortar.supabase.co";
+const SUPABASE_URL = "https://app.allindrive.app";
 const ADMIN_UID = "96530a9f-28ae-4ac6-9cfa-26de392ecf05";
 
 // Holt eine komplette PostgREST-Tabelle seitenweise und gibt Fehler zurück, statt sie zu schlucken.

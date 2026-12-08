@@ -5,7 +5,7 @@
 // RLS-isolierten Tabelle (calendar_feeds), NICHT in profiles, weil profiles für alle
 // eingeloggten Nutzer lesbar ist.
 
-const SUPABASE_URL = "https://oavuftlfnknucxuortar.supabase.co";
+const SUPABASE_URL = "https://app.allindrive.app";
 
 // Muss zu APPT_ART in index.html passen - die alte Liste hier enthielt Codes,
 // die es in der App nie gab (LF, PZ), wodurch z.B. Überland- und Prüfungsfahrten

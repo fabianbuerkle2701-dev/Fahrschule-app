@@ -19,8 +19,8 @@ const Anthropic = require("@anthropic-ai/sdk").default;
 const { kiSignal, istKiTimeout, kiTimeoutAntwort } = require("./lib/ki-timeout");
 const { WISSEN } = require("./lib/support-wissen");
 
-const SUPABASE_URL = "https://oavuftlfnknucxuortar.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9hdnVmdGxmbmtudWN4dW9ydGFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzMDQ2NDQsImV4cCI6MjA5Njg4MDY0NH0.5ZoBdQLnJw23dMZ4IKmAauycVcPoVPIZdmNamZ8MEv8";
+const SUPABASE_URL = "https://app.allindrive.app";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzg4MTE4OTQ5LCJleHAiOjE5NDU3OTg5NDl9.Z3mTPvLj09N5rr104miSnQhGdiLekzQBSabAWkQKIHo";
 const DEMO_UID = "114d1f0a-9947-459d-8009-06282799ca44";
 
 const SUPPORT_MODELL = "claude-sonnet-5-5";

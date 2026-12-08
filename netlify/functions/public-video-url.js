@@ -15,8 +15,8 @@
 // Bewusst ohne Bearer-Token wie booking-chat.js/morning-briefing.js - Interessenten und
 // Fahrschüler ohne eigenen Login sollen die öffentliche Videobibliothek sehen können.
 
-const SUPABASE_URL = "https://oavuftlfnknucxuortar.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9hdnVmdGxmbmtudWN4dW9ydGFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzMDQ2NDQsImV4cCI6MjA5Njg4MDY0NH0.5ZoBdQLnJw23dMZ4IKmAauycVcPoVPIZdmNamZ8MEv8";
+const SUPABASE_URL = "https://app.allindrive.app";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzg4MTE4OTQ5LCJleHAiOjE5NDU3OTg5NDl9.Z3mTPvLj09N5rr104miSnQhGdiLekzQBSabAWkQKIHo";
 
 // 1 Stunde - reicht für eine Ansicht des Videos, dieselbe Dauer wie studentFileSignedUrl() im Client.
 const GUELTIG_SEKUNDEN = 3600;

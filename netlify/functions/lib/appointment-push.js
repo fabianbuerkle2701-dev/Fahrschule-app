@@ -5,7 +5,7 @@
 
 const { sendApnsPush } = require("./apns");
 
-const SUPABASE_URL = "https://oavuftlfnknucxuortar.supabase.co";
+const SUPABASE_URL = "https://app.allindrive.app";
 
 const EVENT_TEXT = {
   new_request: {
