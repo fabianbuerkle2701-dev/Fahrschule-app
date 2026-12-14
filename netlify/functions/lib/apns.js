@@ -9,7 +9,7 @@
 const http2 = require("http2");
 const jwt = require("jsonwebtoken");
 
-const SUPABASE_URL = "https://oavuftlfnknucxuortar.supabase.co";
+const SUPABASE_URL = "https://app.allindrive.app";
 const APNS_HOST = "https://api.push.apple.com"; // Produktions-APNs (passt zu TestFlight/App Store Signing)
 
 // Ueberlebt nur innerhalb einer warmen Function-Instanz - Apple erlaubt ein Provider-Token
