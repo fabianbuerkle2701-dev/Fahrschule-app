@@ -14,7 +14,7 @@
 const { sendApnsPush } = require("./lib/apns");
 const { notifyAppointmentEvent } = require("./lib/appointment-push");
 
-const SUPABASE_URL = "https://oavuftlfnknucxuortar.supabase.co";
+const SUPABASE_URL = "https://app.allindrive.app";
 const SONST_MARK = "§SONST§";
 const URLAUB_MARK = "§URLAUB§";
 // Hoechstzahl nachgeholter Pushes pro Aufruf: ein Rueckstand (z.B. nach einer APNs-Stoerung) wird
